@@ -1,0 +1,40 @@
+services:
+    backend:
+        build:
+            context: ./backend
+        container_name: effective-mobile-backend
+        expose:
+            - "8080"
+        restart: unless-stopped
+        healthcheck:
+            test:
+                [
+                    "CMD",
+                    "python",
+                    "-c",
+                    "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/', timeout=3)",
+                ]
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 5s
+        networks:
+            - effective-mobile-network
+
+    nginx:
+        image: nginx:1.27-alpine
+        container_name: effective-mobile-nginx
+        depends_on:
+            backend:
+                condition: service_healthy
+        ports:
+            - "${NGINX_PORT:-80}:80"
+        volumes:
+            - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+        restart: unless-stopped
+        networks:
+            - effective-mobile-network
+
+networks:
+    effective-mobile-network:
+        driver: bridge
